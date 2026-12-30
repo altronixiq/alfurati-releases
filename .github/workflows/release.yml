@@ -1,0 +1,17 @@
+# Copied into the downloads repository by tools/publish/pos.mjs.
+name: Make release
+on: { push: { branches: [upload] } }
+permissions: { contents: write }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          v=$(sed -n 's/^version: //p' latest.yml); exe="Alfurati-POS-Setup-$v.exe"
+          cat part-* > "$exe"
+          test "$(openssl dgst -sha512 -binary "$exe" | base64 -w0)" = "$(sed -n 's/^sha512: //p' latest.yml)"
+          gh release create "v$v" "$exe" "$exe.blockmap" latest.yml --target main --title "$v" --notes "" --latest
+          git push origin --delete upload
